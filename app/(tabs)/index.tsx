@@ -1,98 +1,190 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useAuth } from '../../contexts/AuthContext';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type ShipmentStatus = 'In Transit' | 'Delivered' | 'Pending';
+
+interface Shipment {
+  id: string;
+  trackingId: string;
+  origin: string;
+  destination: string;
+  status: ShipmentStatus;
+  eta: string;
+}
+
+const SHIPMENTS: Shipment[] = [
+  {
+    id: '1',
+    trackingId: 'MVX-28471',
+    origin: 'Tema Port',
+    destination: 'Kumasi Hub',
+    status: 'In Transit',
+    eta: 'Arriving Jul 10',
+  },
+  {
+    id: '2',
+    trackingId: 'MVX-28402',
+    origin: 'Accra Warehouse',
+    destination: 'Takoradi',
+    status: 'Delivered',
+    eta: 'Delivered Jul 6',
+  },
+  {
+    id: '3',
+    trackingId: 'MVX-28390',
+    origin: 'Lagos Hub',
+    destination: 'Accra Warehouse',
+    status: 'Pending',
+    eta: 'Pickup Jul 12',
+  },
+];
+
+const STATUS_STYLES: Record<ShipmentStatus, { bg: string; text: string; icon: 'shippingbox.fill' | 'checkmark.circle.fill' | 'clock.fill' }> = {
+  'In Transit': { bg: '#e8f0fe', text: '#1a73e8', icon: 'shippingbox.fill' },
+  Delivered: { bg: '#e6f4ea', text: '#1a7e3e', icon: 'checkmark.circle.fill' },
+  Pending: { bg: '#f1f3f4', text: '#5f6368', icon: 'clock.fill' },
+};
+
+function ShipmentCard({ shipment }: { shipment: Shipment }) {
+  const statusStyle = STATUS_STYLES[shipment.status];
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTopRow}>
+        <Text style={styles.trackingId}>{shipment.trackingId}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
+          <IconSymbol name={statusStyle.icon} size={13} color={statusStyle.text} />
+          <Text style={[styles.statusText, { color: statusStyle.text }]}>{shipment.status}</Text>
+        </View>
+      </View>
+
+      <View style={styles.routeRow}>
+        <Text style={styles.routeText}>{shipment.origin}</Text>
+        <View style={styles.routeLine}>
+          <View style={styles.routeDot} />
+          <View style={styles.routeDash} />
+          <IconSymbol name="chevron.right" size={14} color="#bbb" />
+        </View>
+        <Text style={styles.routeText}>{shipment.destination}</Text>
+      </View>
+
+      <Text style={styles.etaText}>{shipment.eta}</Text>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const { user } = useAuth();
+  const [trackingInput, setTrackingInput] = useState('');
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const firstName = user?.displayName?.split(' ')[0] || 'there';
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.greeting}>Good day, {firstName}</Text>
+          <Text style={styles.subGreeting}>Track your shipments with Movax</Text>
+
+          <View style={styles.searchBar}>
+            <IconSymbol name="magnifyingglass" size={18} color="#999" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Enter tracking number"
+              placeholderTextColor="#999"
+              value={trackingInput}
+              onChangeText={setTrackingInput}
+            />
+          </View>
+          <TouchableOpacity style={styles.trackButton}>
+            <Text style={styles.trackButtonText}>Track Shipment</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.content}>
+          <Text style={styles.sectionTitle}>Active Shipments</Text>
+          {SHIPMENTS.map((shipment) => (
+            <ShipmentCard key={shipment.id} shipment={shipment} />
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: { flex: 1, backgroundColor: '#f7f8fa' },
+  header: {
+    backgroundColor: '#0f172a',
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  greeting: { color: '#fff', fontSize: 24, fontWeight: '700' },
+  subGreeting: { color: '#94a3b8', fontSize: 14, marginTop: 4, marginBottom: 20 },
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  searchInput: { flex: 1, fontSize: 14, color: '#111' },
+  trackButton: {
+    backgroundColor: '#1a73e8',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 12,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  trackButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: '#111', marginBottom: 14 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  trackingId: { fontSize: 15, fontWeight: '700', color: '#111', letterSpacing: 0.3 },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  statusText: { fontSize: 12, fontWeight: '600' },
+  routeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  routeText: { fontSize: 13, color: '#444', fontWeight: '500', maxWidth: '38%' },
+  routeLine: { flexDirection: 'row', alignItems: 'center', flex: 1, justifyContent: 'center', gap: 4 },
+  routeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#1a73e8' },
+  routeDash: { flex: 1, height: 1, backgroundColor: '#e0e0e0', marginHorizontal: 4 },
+  etaText: { fontSize: 12, color: '#888', marginTop: 12 },
 });
